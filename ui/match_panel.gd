@@ -22,22 +22,29 @@ var _column: VBoxContainer
 var _labels: Array[Label] = []
 var _key_hint := ""
 var _compact := false
+var details: VBoxContainer
+var _summary: Label
 
 
 func _ready() -> void:
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color("142422")
-	style.border_color = Color("6b6146")
+	style.bg_color = Color("142422", 0.22)
+	style.border_color = Color("6b6146", 0.3)
 	style.set_border_width_all(1)
 	style.set_corner_radius_all(12)
 	style.content_margin_left = 24
 	style.content_margin_right = 24
-	style.content_margin_top = 20
-	style.content_margin_bottom = 20
+	style.content_margin_top = 8
+	style.content_margin_bottom = 8
 	add_theme_stylebox_override("panel", style)
+	var layout := VBoxContainer.new()
+	add_child(layout)
+	_summary = _label(layout, "White", 24, CREAM)
+	_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var frame := VBoxContainer.new()
+	details = frame
 	frame.add_theme_constant_override("separation", 12)
-	add_child(frame)
+	layout.add_child(frame)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -100,6 +107,9 @@ func present(turn: String, forced_capture: bool, thinking: bool, finished: bool)
 	)
 	if thinking and not finished:
 		_rule.text += "\nCPU is thinking..."
+	_summary.text = turn.trim_suffix(" to move") + (" / Capture" if forced_capture else "")
+	_summary.tooltip_text = _rule.text
+	_summary.accessibility_description = "%s. %s" % [turn, _rule.text]
 	_resign.disabled = finished
 
 

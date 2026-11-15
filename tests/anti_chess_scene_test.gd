@@ -330,9 +330,11 @@ func _test_black_opening_and_replay() -> void:
 	_expect(not camera.top_down and camera.position.z < 0.0
 		and camera.elevation < PI * 0.5 and int(game.get("_cursor")) == 52,
 		"Solo Black must face its own army from the front, with its cursor on e7.")
-	_expect((game.get("_player_one_caption") as Label).text.contains("BLACK")
-		and (game.get("_player_two_caption") as Label).text.contains("CPU / WHITE"),
-		"The HUD must label the chosen human seat and the White CPU.")
+	_expect((game.get("_player_one_caption") as Label).text == "P1"
+		and (game.get("_player_two_caption") as Label).text == "CPU2"
+		and (game.get("_player_one_caption") as Label).accessibility_description.contains("BLACK")
+		and (game.get("_player_two_caption") as Label).accessibility_description.contains("CPU / WHITE"),
+		"Compact seat labels must retain the chosen sides in their accessible descriptions.")
 	game.call("_on_square_pressed", 52)
 	_expect(int(game.get("_selected")) == -1 and state.ply_count == 0,
 		"The human cannot move before the White CPU opening.")

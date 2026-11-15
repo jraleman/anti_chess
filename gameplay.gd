@@ -133,6 +133,7 @@ func _build_playfield() -> void:
 	_match_panel.flip_requested.connect(_flip_board)
 	_match_panel.reset_camera_requested.connect(_reset_camera)
 	_match_panel.resign_requested.connect(_request_resignation)
+	register_hud_controls(_match_panel.details, _layout_board, false)
 	_dialog = MatchDialog.new()
 	_dialog.name = "MatchDecision"
 	_hud.add_child(_dialog)
@@ -644,6 +645,10 @@ func _active_player_indices() -> Array[int]:
 	return [PLAYER_ONE, PLAYER_TWO]
 
 
+func _hud_player_is_cpu(player_index: int) -> bool:
+	return player_index == PLAYER_TWO and _cpu_enabled
+
+
 func _player_name(side: int) -> String:
 	return (
 		"CPU (%s)" % _side_name(side)
@@ -816,28 +821,7 @@ func _resize_board() -> void:
 	var compact := size.y > size.x
 	var preference := float(Settings.get_value("ui/scale", 1.0))
 	_ui_factor = maxf(1.0, size.x * preference / maxf(get_window().size.x, 1.0) / 1.5)
-	var pause_parent := _time_label.get_parent() if compact else _player_one_card.get_parent()
-	if _pause_button.get_parent() != pause_parent:
-		_pause_button.reparent(pause_parent, false)
-	for card in [_player_one_card, _player_two_card]:
-		card.custom_minimum_size.x = (size.x - 84) * 0.31 if compact else 300.0
-	for label in [_player_one_streak, _player_two_streak]:
-		label.autowrap_mode = (
-			TextServer.AUTOWRAP_WORD_SMART if compact else TextServer.AUTOWRAP_OFF
-		)
-	for control: Control in [
-		_player_one_caption, _player_two_caption, _player_one_score, _player_two_score,
-		_player_one_streak, _player_two_streak, _time_label, _time_caption,
-		_mode_title, _hint, _pause_button,
-	]:
-		if not _hud_font_sizes.has(control):
-			_hud_font_sizes[control] = control.get_theme_font_size("font_size")
-		control.add_theme_font_size_override(
-			"font_size", roundi(_hud_font_sizes[control] * _ui_factor)
-		)
-	_pause_button.custom_minimum_size = (
-		Vector2(0, 66) if compact else Vector2(132, 48)
-	) * _ui_factor
+	_layout_shared_hud()
 	_match_panel.set_readability_scale(_ui_factor, compact)
 	_dialog.set_readability_scale(_ui_factor, compact)
 	_layout_board.call_deferred()
@@ -846,7 +830,7 @@ func _resize_board() -> void:
 func _playfield_bounds() -> Rect2:
 	var size := get_viewport_rect().size
 	var top_bar := _player_one_card.get_parent() as Control
-	var top := maxf(TOP_CLEARANCE, top_bar.get_global_rect().end.y + 18 * _ui_factor)
+	var top := top_bar.get_global_rect().end.y + 12 * _ui_factor
 	var bottom := minf(size.y - 35 * _ui_factor,
 		(_hint.get_parent() as Control).get_global_rect().position.y - 16 * _ui_factor)
 	bottom = minf(bottom, size.y - _capture_inset)
@@ -865,7 +849,13 @@ func _layout_board() -> void:
 	var bounds := _playfield_bounds()
 	var board_rect := bounds
 	var panel_rect := bounds
-	if get_viewport_rect().size.y > get_viewport_rect().size.x:
+	if not hud_controls_expanded():
+		panel_rect.size.y = _match_panel.get_combined_minimum_size().y
+		panel_rect.size.x = minf(bounds.size.x, 560.0 * _ui_factor)
+		panel_rect.position.x = bounds.get_center().x - panel_rect.size.x * 0.5
+		panel_rect.position.y = bounds.end.y - panel_rect.size.y
+		board_rect.size.y = maxf(1.0, bounds.size.y - panel_rect.size.y - 8 * _ui_factor)
+	elif get_viewport_rect().size.y > get_viewport_rect().size.x:
 		board_rect.size.y = minf(bounds.size.y * 0.62, bounds.size.x * 1.12)
 		panel_rect.position.y = board_rect.end.y + 18
 		panel_rect.size.y = maxf(bounds.end.y - panel_rect.position.y, 0.0)

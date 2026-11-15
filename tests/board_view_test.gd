@@ -49,13 +49,19 @@ func _run() -> void:
 	_game.set_script(load(FIXTURE) as Script)
 	get_root().add_child(_game)
 	_game.set_process(false)
+	_expect(not _game.call("hud_controls_expanded"),
+		"The ledger and camera actions must start behind Help.")
 	for size in [Vector2i(1280, 720), Vector2i(390, 844), Vector2i(1920, 800)]:
 		(_game.get_node("%PauseButton") as Control).visible = size.y > size.x
 		get_root().size = size
-		await _render_frames()
-		_test_board_geometry()
-		_test_panel_bounds()
-		await _capture("board-%dx%d" % [size.x, size.y])
+		for expanded in [false, true]:
+			if bool(_game.call("hud_controls_expanded")) != expanded:
+				(_game.get_node("%HudHelpButton") as Button).pressed.emit()
+			await _render_frames()
+			_test_board_geometry()
+			_test_panel_bounds()
+			await _capture("board-%dx%d%s" % [
+				size.x, size.y, "-help" if expanded else ""])
 	var view := _game.get("_view") as Node
 	_game.call("_flip_board")
 	await _render_frames()
@@ -326,6 +332,10 @@ func _test_panel_bounds() -> void:
 		"The information panel must never cover a playable square.")
 	for property in ["_resign", "_flip", "_reset_camera"]:
 		var action := panel.get(property) as Control
+		_expect(action.is_visible_in_tree() == bool(_game.call("hud_controls_expanded")),
+			"Help must reveal every optional board action: " + property)
+		if not action.is_visible_in_tree():
+			continue
 		_expect(panel.get_global_rect().grow(1.0).encloses(action.get_global_rect()),
 			"Every board action must remain visible while the ledger content scrolls: " + property)
 	_expect(absf(panel.get_rect().end.y - bounds.end.y) < 2.0,

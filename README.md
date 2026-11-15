@@ -73,7 +73,9 @@ Legal destinations use dots, captures have outlines, and the turn panel always
 spells out a compulsory capture. White/Black names, optional P1/P2 labels,
 different piece materials, player-colour base rings and optional P/N/B/R/Q/K
 badges supplement the silhouettes. The ledger records coordinate notation,
-promotions and en passant. The board remains visible above the ledger in portrait.
+promotions and en passant. **Help** expands the ledger, explanations and camera/
+resignation actions; the compact turn/capture summary stays visible. The board
+reclaims that space when Help is closed and stays above the ledger in portrait.
 White pieces have one player-colour base ring and Black pieces have two, so
 equipping matching finishes never removes the physical side markings.
 
