@@ -195,6 +195,7 @@ static func manifest() -> GameManifest:
 static func _theme() -> GameTheme:
 	var theme := GameTheme.new()
 	theme.logo_texture_path = "res://games/anti_chess/assets/logo.svg"
+	theme.cover_texture_path = "res://games/anti_chess/assets/cover.png"
 	theme.logo_color = Color.WHITE
 	# The plaque texture already contains the dark walnut and brass palette.
 	theme.plaque_color = Color.WHITE
