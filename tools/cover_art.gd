@@ -26,7 +26,7 @@ static func build(parent: Node) -> Node:
 	var root := Helpers.group(parent)
 	var finish := Pieces.piece_material(Options.FINISH_CLASSIC)
 	Helpers.mesh(root, Pieces.piece(State.KNIGHT, State.BLACK, Pieces.BRASS),
-		finish, Vector3(-0.8, 0, 0.1))
+		Pieces.piece_material(Options.FINISH_CLASSIC, State.KNIGHT), Vector3(-0.8, 0, 0.1))
 	var king := Helpers.mesh(root, Pieces.piece(State.KING, State.WHITE, Pieces.BRASS),
 		finish, Vector3(0.05, 0.25, 0.45))
 	king.rotation_degrees.z = -62

@@ -32,11 +32,9 @@ func set_preview_running(_running: bool) -> void:
 
 func _update_models() -> void:
 	for side in _models.size():
-		_models[side].mesh = ChessMesh.piece(
-			State.KING if side == State.WHITE else State.KNIGHT,
-			side, ChessMesh.BRASS, _finish_id
-		)
-		_models[side].material_override = ChessMesh.piece_material(_finish_id)
+		var kind := State.KING if side == State.WHITE else State.KNIGHT
+		_models[side].mesh = ChessMesh.piece(kind, side, ChessMesh.BRASS, _finish_id)
+		_models[side].material_override = ChessMesh.piece_material(_finish_id, kind)
 	_redraw()
 
 

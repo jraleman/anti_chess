@@ -112,13 +112,16 @@ static func piece(
 
 
 ## The board and store portraits share the very same opaque Compatibility material.
-static func piece_material(finish_id := Options.FINISH_CLASSIC) -> StandardMaterial3D:
+static func piece_material(finish_id := Options.FINISH_CLASSIC, kind := State.PAWN) -> StandardMaterial3D:
 	var finish := _finish_definition(finish_id)
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
 	material.vertex_color_is_srgb = true
 	material.roughness = float(finish.get("roughness", 0.38))
 	material.metallic = float(finish.get("metallic", 0.0))
+	if kind == State.KNIGHT:
+		material.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+		material.specular_mode = BaseMaterial3D.SPECULAR_TOON
 	return material
 
 
@@ -151,17 +154,59 @@ static func table() -> ArrayMesh:
 			Vector3(side * 4.34, 0.157, 0), BRASS)
 		maker._box(Vector3(8.7, 0.015, 0.025),
 			Vector3(0, 0.157, side * 4.34), BRASS)
+		for file in 8:
+			var center := file - 3.5
+			var diamond := Basis(Vector3.UP, PI * 0.25)
+			maker._box(Vector3(0.085, 0.014, 0.085),
+				Vector3(center, 0.157, side * 4.19), BRASS, diamond)
+			maker._box(Vector3(0.085, 0.014, 0.085),
+				Vector3(side * 4.19, 0.157, center), BRASS, diamond)
 		maker._box(Vector3(8.75, 0.10, 1.1),
 			Vector3(0, 0.04, side * 5.20), WALNUT)
 		maker._box(Vector3(8.55, 0.03, 0.91),
 			Vector3(0, 0.105, side * 5.20), Color("1c3030"))
 		maker._box(Vector3(8.6, 0.025, 0.025),
 			Vector3(0, 0.13, side * 5.68), BRASS)
+		# Fluted jade wings and sunrise inlays frame the capture well, not its contents.
+		for end: float in [-1, 1]:
+			var wing := Vector3(end * 4.50, 0.07, side * 5.15)
+			maker._box(Vector3(0.49, 0.10, 1.13), wing, JADE.lightened(0.12))
+			for ray in range(-2, 3):
+				var theta := ray * 0.24
+				var mark := Vector3(sin(theta) * 0.19, 0.059, cos(theta) * 0.19)
+				maker._box(Vector3(0.038, 0.014, 0.39), wing + mark, BRASS,
+					Basis(Vector3.UP, theta))
+			maker._sphere(0.10, wing + Vector3.UP * 0.064, IVORY,
+				Basis.from_scale(Vector3(1, 0.2, 1)))
+		maker._box(Vector3(8.80, 0.085, 0.065),
+			Vector3(0, -0.11, side * 5.88), BRASS)
 		for x in [-4.65, 4.65]:
 			maker._sphere(0.055, Vector3(x, 0.04, side * 5.70), BRASS)
 			maker._cylinder(0.20, 0.14, 0.28,
 				Vector3(x, -0.54, side * 5.40), WALNUT)
+	maker._study_folio(Vector3(-6.44, -0.70, 0.72))
 	return maker._finish()
+
+
+func _study_folio(at: Vector3) -> void:
+	var board := Basis(Vector3.UP, -0.15)
+	_box(Vector3(2.36, 0.20, 2.04), at + Vector3.UP * 0.10, INK, board)
+	_box(Vector3(2.73, 0.10, 1.92), at + Vector3.UP * 0.25, JADE)
+	for side: float in [-1, 1]:
+		var page := at + Vector3(side * 0.64, 0.39, 0)
+		_box(Vector3(1.26, 0.19, 1.78), page, IVORY)
+		if side < 0:
+			for row in 4:
+				for file in 4:
+					if (row + file) % 2 == 0:
+						_box(Vector3(0.22, 0.012, 0.22),
+							page + Vector3((file - 1.5) * 0.22, 0.11, (row - 1.5) * 0.22), JADE)
+		else:
+			for line in 6:
+				var width := 0.90 if line % 3 != 2 else 0.54
+				_box(Vector3(width, 0.012, 0.036),
+					page + Vector3(width * 0.5 - 0.45, 0.11, line * 0.19 - 0.52), INK)
+	_box(Vector3(0.13, 0.018, 1.98), at + Vector3(0.12, 0.51, 0.14), BRASS)
 
 
 func _stem(color: Color, height: float) -> void:
@@ -194,8 +239,9 @@ func _horse_head(color: Color) -> void:
 	var profile := PackedVector2Array([
 		Vector2(-0.23, 0.48), Vector2(0.16, 0.48),
 		Vector2(0.13, 0.64), Vector2(0.045, 0.82),
-		Vector2(0.12, 0.91), Vector2(0.30, 0.855),
-		Vector2(0.38, 0.91), Vector2(0.38, 1.015),
+		Vector2(0.113, 0.939), Vector2(0.177, 0.927), Vector2(0.29, 0.865),
+		Vector2(0.362, 0.888), Vector2(0.38, 0.913), Vector2(0.344, 0.932),
+		Vector2(0.38, 0.955), Vector2(0.372, 1.015),
 		Vector2(0.20, 1.135), Vector2(0.065, 1.20),
 		Vector2(-0.045, 1.18), Vector2(-0.19, 1.04),
 		Vector2(-0.25, 0.79), Vector2(-0.28, 0.59),
@@ -206,16 +252,34 @@ func _horse_head(color: Color) -> void:
 			Vector2(-0.085, 1.135), Vector2(0.035, 1.155),
 			Vector2(-0.005, 1.30), Vector2(-0.065, 1.26),
 		]), 0.035, color, Vector2(-0.03, 1.20), Vector3(0, 0, side * 0.09))
+		_bevelled_profile(PackedVector2Array([Vector2(-0.061, 1.176),
+			Vector2(0.009, 1.176), Vector2(-0.011, 1.264)]),
+			0.009, color.darkened(0.32), Vector2(-0.022, 1.203), Vector3(0, 0, side * 0.126))
 		_sphere(0.075, Vector3(0.015, 0.97, side * 0.115), color,
 			Basis.from_scale(Vector3(0.9, 1.2, 0.65)))
-		_sphere(0.025, Vector3(0.105, 1.105, side * 0.145), WALNUT)
-		_sphere(0.009, Vector3(0.11, 1.113, side * 0.166), IVORY)
-		_sphere(0.014, Vector3(0.33, 0.975, side * 0.142), color.darkened(0.65))
-	for index in 6:
-		var y := 0.66 + index * 0.072
-		var x := -0.26 + maxf(y - 0.8, 0.0) * 0.35
-		_box(Vector3(0.05, 0.052, 0.19), Vector3(x, y, 0),
-			color.darkened(0.28), Basis(Vector3.FORWARD, -0.22))
+		_sphere(0.052, Vector3(0.113, 1.088, side * 0.144), IVORY,
+			Basis.from_scale(Vector3(1.19, 0.88, 0.38)))
+		_sphere(0.033, Vector3(0.125, 1.088, side * 0.16), WALNUT,
+			Basis.from_scale(Vector3(0.81, 1, 0.37)))
+		_sphere(0.010, Vector3(0.131, 1.101, side * 0.17), Color.WHITE)
+		_sphere(0.024, Vector3(0.33, 0.982, side * 0.145), color.darkened(0.65),
+			Basis(Vector3.BACK, -0.38) * Basis.from_scale(Vector3(1.10, 0.66, 0.44)))
+		_bevelled_profile(PackedVector2Array([Vector2(0.049, 1.125), Vector2(0.095, 1.15),
+			Vector2(0.169, 1.115), Vector2(0.137, 1.113)]),
+			0.013, color.darkened(0.25), Vector2(0.108, 1.126), Vector3(0, 0, side * 0.147))
+		# The bridle echoes the coloured base without replacing the equipped finish.
+		_box(Vector3(0.041, 0.22, 0.023), Vector3(0.012, 1.055, side * 0.154),
+			color.darkened(0.33), Basis(Vector3.BACK, -0.31))
+		_box(Vector3(0.26, 0.036, 0.022), Vector3(0.164, 0.971, side * 0.154),
+			color.darkened(0.33), Basis(Vector3.BACK, -0.07))
+		_box(Vector3(0.041, 0.129, 0.026), Vector3(0.288, 0.968, side * 0.154),
+			color.darkened(0.33), Basis(Vector3.BACK, 0.19))
+	for index in 4:
+		var y := 0.71 + index * 0.105
+		var x := -0.23 + maxf(y - 0.80, 0.0) * 0.51
+		_bevelled_profile(PackedVector2Array([Vector2(x + 0.074, y + 0.14),
+			Vector2(x - 0.091, y + 0.055), Vector2(x - 0.115, y - 0.088),
+			Vector2(x + 0.034, y - 0.013)]), 0.092, color.darkened(0.29), Vector2(x, y))
 
 
 func _bevelled_profile(

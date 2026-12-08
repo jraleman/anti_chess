@@ -263,7 +263,13 @@ func _build_world() -> void:
 	tiles.name = "BoardSquares"
 	var tile_mesh := BoxMesh.new()
 	tile_mesh.size = Vector3(0.994, 0.065, 0.994)
-	tile_mesh.material = _material
+	var stone := _material.duplicate() as StandardMaterial3D
+	stone.albedo_texture = preload("res://games/anti_chess/assets/stone_vein.svg")
+	stone.uv1_triplanar = true
+	stone.uv1_world_triplanar = true
+	stone.uv1_scale = Vector3.ONE * 0.36
+	stone.roughness = 0.36
+	tile_mesh.material = stone
 	var tile_batch := MultiMesh.new()
 	tile_batch.transform_format = MultiMesh.TRANSFORM_3D
 	tile_batch.use_colors = true
@@ -338,7 +344,7 @@ func _rebuild_piece_meshes(colors: Array[Color], finishes: Array[String]) -> voi
 			var batch := _batches[side * 6 + kind - 1]
 			if batch.mesh == null or _piece_colors != colors or _piece_finishes != finishes:
 				batch.mesh = ChessMesh.piece(kind, side, colors[side], finishes[side])
-				batch.mesh.surface_set_material(0, ChessMesh.piece_material(finishes[side]))
+				batch.mesh.surface_set_material(0, ChessMesh.piece_material(finishes[side], kind))
 				_piece_faces[side * 6 + kind - 1] = batch.mesh.get_faces()
 	_piece_colors = colors.duplicate()
 	_piece_finishes = finishes.duplicate()
